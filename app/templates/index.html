@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Movies Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .login-form {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .login-form h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .filters {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .filters.active {
+            display: block;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .results {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .movie-card {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: box-shadow 0.3s;
+        }
+
+        .movie-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .movie-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .movie-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 10px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .movie-meta span {
+            background: #f0f0f0;
+            padding: 4px 10px;
+            border-radius: 15px;
+        }
+
+        .movie-description {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .stats {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Netflix Movies Search</h1>
+            <p>Поиск и фильтрация фильмов и сериалов</p>
+        </div>
+
+        <!-- Форма входа -->
+        <div id="loginForm" class="login-form">
+            <h2>Вход в систему</h2>
+            <div class="error" id="loginError"></div>
+            <div class="form-group">
+                <label>Имя пользователя</label>
+                <input type="text" id="username" placeholder="admin">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" id="password" placeholder="admin123">
+            </div>
+            <button class="btn" onclick="login()">Войти</button>
+        </div>
+
+        <!-- Фильтры -->
+        <div id="filters" class="filters">
+            <h2>Фильтры поиска</h2>
+            <div class="filters-grid">
+                <div class="form-group">
+                    <label>Поиск по названию</label>
+                    <input type="text" id="search" placeholder="Введите название...">
+                </div>
+                <div class="form-group">
+                    <label>Тип</label>
+                    <select id="type">
+                        <option value="">Все</option>
+                        <option value="Movie">Фильмы</option>
+                        <option value="TV Show">Сериалы</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Рейтинг</label>
+                    <select id="rating">
+                        <option value="">Все</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Страна</label>
+                    <select id="country">
+                        <option value="">Все</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Категория</label>
+                    <select id="listed_in">
+                        <option value="">Все</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Год выпуска</label>
+                    <select id="release_year">
+                        <option value="">Все</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" onclick="searchShows()">Найти</button>
+                <button class="btn btn-secondary" onclick="clearFilters()">Очистить</button>
+                <button class="btn btn-secondary" onclick="logout()">Выйти</button>
+            </div>
+        </div>
+
+        <!-- Результаты -->
+        <div id="results" class="results">
+            <div class="error" id="error"></div>
+            <div id="loading" class="loading" style="display: none;">Загрузка...</div>
+            <div id="showsList"></div>
+            <div id="pagination" class="pagination"></div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+        let currentPage = 1;
+        let totalPages = 1;
+
+        // Проверка авторизации при загрузке
+        window.onload = function() {
+            if (token) {
+                showFilters();
+                loadFilters();
+            }
+        };
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+
+            fetch('/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ username, password })
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Неверные учетные данные');
+                return response.json();
+            })
+            .then(data => {
+                token = data.access_token;
+                localStorage.setItem('token', token);
+                showFilters();
+                loadFilters();
+            })
+            .catch(error => {
+                errorDiv.textContent = error.message;
+                errorDiv.style.display = 'block';
+            });
+        }
+
+        function logout() {
+            token = null;
+            localStorage.removeItem('token');
+            document.getElementById('filters').classList.remove('active');
+            document.getElementById('results').classList.remove('active');
+            document.getElementById('loginForm').style.display = 'block';
+        }
+
+        function showFilters() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('filters').classList.add('active');
+        }
+
+        function loadFilters() {
+            fetch('/netflix/filters', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Заполнение селектов
+                const ratingSelect = document.getElementById('rating');
+                const countrySelect = document.getElementById('country');
+                const categorySelect = document.getElementById('listed_in');
+                const yearSelect = document.getElementById('release_year');
+
+                data.ratings.forEach(r => {
+                    const option = document.createElement('option');
+                    option.value = r;
+                    option.textContent = r;
+                    ratingSelect.appendChild(option);
+                });
+
+                data.countries.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c;
+                    option.textContent = c;
+                    countrySelect.appendChild(option);
+                });
+
+                data.categories.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c;
+                    option.textContent = c;
+                    categorySelect.appendChild(option);
+                });
+
+                data.years.forEach(y => {
+                    const option = document.createElement('option');
+                    option.value = y;
+                    option.textContent = y;
+                    yearSelect.appendChild(option);
+                });
+            });
+        }
+
+        function searchShows(page = 1) {
+            const search = document.getElementById('search').value;
+            const type = document.getElementById('type').value;
+            const rating = document.getElementById('rating').value;
+            const country = document.getElementById('country').value;
+            const listed_in = document.getElementById('listed_in').value;
+            const release_year = document.getElementById('release_year').value;
+
+            const params = new URLSearchParams();
+            if (search) params.append('search', search);
+            if (type) params.append('type', type);
+            if (rating) params.append('rating', rating);
+            if (country) params.append('country', country);
+            if (listed_in) params.append('listed_in', listed_in);
+            if (release_year) params.append('release_year', release_year);
+            params.append('page', page);
+            params.append('page_size', 20);
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+
+            fetch(`/netflix/shows?${params}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Ошибка загрузки данных');
+                return response.json();
+            })
+            .then(data => {
+                displayResults(data);
+                currentPage = page;
+                totalPages = data.total_pages;
+            })
+            .catch(error => {
+                document.getElementById('error').textContent = error.message;
+                document.getElementById('error').style.display = 'block';
+            })
+            .finally(() => {
+                document.getElementById('loading').style.display = 'none';
+            });
+        }
+
+        function displayResults(data) {
+            const showsList = document.getElementById('showsList');
+            document.getElementById('results').classList.add('active');
+
+            if (data.items.length === 0) {
+                showsList.innerHTML = '<p style="text-align: center; color: #666;">Ничего не найдено</p>';
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            showsList.innerHTML = data.items.map(show => `
+                <div class="movie-card">
+                    <div class="movie-title">${show.title}</div>
+                    <div class="movie-meta">
+                        <span>🎭 ${show.type}</span>
+                        <span>⭐ ${show.rating || 'N/A'}</span>
+                        <span>📅 ${show.release_year}</span>
+                        <span>⏱️ ${show.duration}</span>
+                    </div>
+                    ${show.director ? `<div><strong>Режиссер:</strong> ${show.director}</div>` : ''}
+                    ${show.cast ? `<div><strong>Актеры:</strong> ${show.cast}</div>` : ''}
+                    ${show.country ? `<div><strong>Страна:</strong> ${show.country}</div>` : ''}
+                    ${show.listed_in ? `<div><strong>Категории:</strong> ${show.listed_in}</div>` : ''}
+                    ${show.description ? `<div class="movie-description">${show.description}</div>` : ''}
+                </div>
+            `).join('');
+
+            // Пагинация
+            renderPagination(data.total, data.page, data.total_pages);
+        }
+
+        function renderPagination(total, page, totalPages) {
+            const pagination = document.getElementById('pagination');
+            let html = `
+                <div class="stats">
+                    Всего: ${total} записей | Страница ${page} из ${totalPages}
+                </div>
+            `;
+
+            html += `<button onclick="searchShows(1)" ${page === 1 ? 'disabled' : ''}>Первая</button>`;
+            html += `<button onclick="searchShows(${page - 1})" ${page === 1 ? 'disabled' : ''}>Предыдущая</button>`;
+
+            for (let i = Math.max(1, page - 2); i <= Math.min(totalPages, page + 2); i++) {
+                html += `<button onclick="searchShows(${i})" ${i === page ? 'class="active"' : ''}>${i}</button>`;
+            }
+
+            html += `<button onclick="searchShows(${page + 1})" ${page === totalPages ? 'disabled' : ''}>Следующая</button>`;
+            html += `<button onclick="searchShows(${totalPages})" ${page === totalPages ? 'disabled' : ''}>Последняя</button>`;
+
+            pagination.innerHTML = html;
+        }
+
+        function clearFilters() {
+            document.getElementById('search').value = '';
+            document.getElementById('type').value = '';
+            document.getElementById('rating').value = '';
+            document.getElementById('country').value = '';
+            document.getElementById('listed_in').value = '';
+            document.getElementById('release_year').value = '';
+            searchShows(1);
+        }
+    </script>
+</body>
+</html>
